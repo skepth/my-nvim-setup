@@ -1,36 +1,31 @@
--- lsp-zero
-local lsp = require('lsp-zero').preset({})
+local lsp_zero = require('lsp-zero')
 
-lsp.preset("recommended")
+-- 1. Define Keymaps (This part is safe)
+local on_attach = function(client, bufnr)
+  lsp_zero.default_keymaps({buffer = bufnr})
+end
 
-lsp.ensure_installed({
-	'gopls',
-	'rust_analyzer',
-})
+-- 2. The "Nuclear" Native Starter
+-- We use vim.lsp.start() directly. No plugins. No deprecation warnings.
+local function start_server(opts)
+  vim.api.nvim_create_autocmd('FileType', {
+    pattern = opts.filetype,
+    callback = function()
+      local root = vim.fs.dirname(vim.fs.find({'.git', 'go.mod', 'Cargo.toml', 'package.json'}, { upward = true })[1])
+      if root then
+        vim.lsp.start({
+          name = opts.name,
+          cmd = opts.cmd,
+          root_dir = root,
+          on_attach = on_attach,
+        })
+      end
+    end,
+  })
+end
 
-lsp.on_attach(function(client, bufnr)
-  lsp.default_keymaps({buffer = bufnr})
-end)
-
--- (Optional) Configure lua language server for neovim
-require('lspconfig').lua_ls.setup(lsp.nvim_lua_ls())
-
---[[
--- lsp based folding with ufo
--- disabling this because colorscheme gets wonky
--- using tresitter based ufo config instead.
-
-lsp.set_server_config({
-  capabilities = {
-    textDocument = {
-      foldingRange = {
-        dynamicRegistration = false,
-        lineFoldingOnly = true
-      }
-    }
-  }
-})
-
---]]
-
-lsp.setup()
+-- 3. Start your servers
+-- These use the binaries installed by Nix in your terminal.
+start_server({ filetype = "go", name = "gopls", cmd = {"gopls"} })
+start_server({ filetype = "rust", name = "rust_analyzer", cmd = {"rust-analyzer"} })
+start_server({ filetype = "lua", name = "lua_ls", cmd = {"lua-language-server"} })

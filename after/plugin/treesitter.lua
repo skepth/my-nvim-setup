@@ -1,3 +1,12 @@
+-- SAFELY attempt to load the plugin
+local status, configs = pcall(require, "nvim-treesitter.configs")
+
+-- IF the plugin is missing (status is false), STOP here.
+-- This prevents the crash and allows Packer to run.
+if not status then
+    return
+end
+
 require'nvim-treesitter.configs'.setup {
   -- A list of parser names, or "all"
   ensure_installed = {
